@@ -11,6 +11,7 @@
 #![windows_subsystem = "windows"]
 
 mod core;
+mod net;
 mod ui;
 
 use std::env;

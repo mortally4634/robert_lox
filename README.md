@@ -3,44 +3,46 @@
 A tiny, lightweight launcher with its own **native UI** for the **official** Roblox
 client, written in Rust.
 
-It does not reimplement, hook, or modify Roblox. It just:
+It does not reimplement, hook, or modify Roblox. It's a companion **around** the
+official client, with three tabs:
 
-1. Finds your installed `RobloxPlayerBeta.exe` (auto-detected, or set in config).
-2. Keeps a **list of your games** and launches the one you pick via the official
-   `roblox://experiences/start?placeId=…` deep link — the client does the login and
-   joining itself.
-3. Lets you edit your preferred **FastFlags** in the window and applies them via the
-   client's own supported `ClientSettings\ClientAppSettings.json` file.
-4. Can also be handed a deep link on the command line (so browser "Play" works).
+- **Play** — your saved games (add by place id or a `roblox.com/games/…` link).
+  Select one and press **Play**, or double-click it; it launches via the official
+  `roblox://experiences/start?placeId=…` deep link. Tracks play counts and sorts your
+  most-played to the top. *Paste link* grabs a place id straight from your clipboard.
+- **Search** — type a game name and search Roblox's **public** game API; results show
+  live player counts. **Play** a result directly, or **Add to my games**.
+- **Tweaks** — a FastFlags editor with one-click **presets** (Unlock FPS, prefer
+  Vulkan/D3D11, lower quality…). Applied via the client's own supported
+  `ClientSettings\ClientAppSettings.json`, gated by the *Apply FastFlags* toggle.
 
-### Playing games — how it stays legal
+Plus **hub behavior**: pressing Play minimizes the launcher, and it restores itself
+when you close the game.
 
-The game list is just **bookmarks you add yourself** (a place id, or a pasted
-`roblox.com/games/…` link). Pressing **Play** opens Roblox's own published deep-link
-URL, which Windows routes to the official Roblox client. robert_lox never touches
-your account, cookies, or the Roblox API, never scrapes anything, and never joins a
-game itself — the official client handles authentication and the actual join. It's a
-convenience shortcut, nothing more.
+### How it stays legal
 
-Native Windows controls only — **no web/Electron runtime**. The release binary is a
-single `.exe` of roughly **0.4 MB**.
+Everything routes through official, public, read-only paths:
+
+- **Launching** opens Roblox's own published deep-link URL; Windows hands it to the
+  official client, which does all login and joining. robert_lox never touches your
+  account or cookies and never joins a game itself.
+- **Search** calls Roblox's public, unauthenticated web API (the same data the
+  website shows everyone) — read-only, no login, no scraping.
+- **Hub behavior** only moves *its own* window and does a read-only process-list check
+  to notice when Roblox closes — it never opens, reads, or modifies the Roblox process.
+
+Native Windows controls only — **no web/Electron runtime**, and HTTPS goes through the
+OS (WinHTTP), so there's no bundled TLS. The release binary is a single `.exe` of
+roughly **0.5 MB**.
 
 ## How it runs
 
-- **Double-click the exe** → opens the launcher window: shows the detected client,
-  your **games list** (add by place id or `roblox.com/games/…` link; select one and
-  press **Play**, or double-click it), a FastFlags editor (`Name = Value`, one per
-  line), and an *Apply FastFlags* toggle. With no game selected, **Play** just opens
-  the Roblox app.
-- **Hub behavior:** when you press Play, the launcher **minimizes itself** and gets
-  out of the way; when you close the game it **restores automatically**. It does this
-  by moving only *its own* window and by a read-only check of the process list to
-  notice when Roblox exits — it never opens, reads, or modifies the Roblox process.
+- **Double-click the exe** → opens the three-tab window described above.
 - **Launched with arguments** (a browser `roblox-player:` deep link, or CLI flags)
   → runs headless, applies your saved flags, and launches — no window flash.
 
-Edits made in the window are saved to `robert_lox.conf`, so they also apply to
-headless/deep-link launches.
+Everything you change in the window is saved to `robert_lox.conf`, so your games,
+play counts, and flags also apply to headless/deep-link launches.
 
 ## Build
 

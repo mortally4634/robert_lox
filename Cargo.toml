@@ -1,8 +1,8 @@
 [package]
 name = "robert_lox"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
-description = "A tiny, lightweight launcher with a native UI for the official Roblox client."
+description = "A tiny, lightweight companion UI for the official Roblox client: your games, search, and FastFlags."
 
 [[bin]]
 name = "robert_lox"
@@ -12,9 +12,15 @@ path = "src/main.rs"
 # Native Windows controls only — no web/Electron runtime, keeps it small.
 native-windows-gui = "1.0.13"
 native-windows-derive = "1.0.5"
-# For ShellExecuteW (open roblox:// deep links), ShowWindow (minimize/restore
-# our own window), and a read-only process-list check (is Roblox still running).
-winapi = { version = "0.3", features = ["shellapi", "winuser", "tlhelp32", "handleapi"] }
+# Win32 via the OS: ShellExecuteW (roblox:// deep links), ShowWindow (minimize/
+# restore our window), a read-only process check (is Roblox running), and WinHTTP
+# (HTTPS to Roblox's public API using the OS TLS stack — no TLS crate, no C build).
+winapi = { version = "0.3", features = [
+    "shellapi", "winuser", "tlhelp32", "handleapi", "winhttp", "minwindef",
+] }
+# JSON parsing only (pure Rust, no build tools).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [profile.release]
 opt-level = "z"   # optimize for size

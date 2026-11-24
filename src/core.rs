@@ -15,6 +15,24 @@ pub struct Config {
     /// Saved games: (display name, place id). Launched via the official
     /// `roblox://experiences/start?placeId=...` deep link.
     pub games: Vec<(String, String)>,
+    /// Per-place play counts (place id -> times launched).
+    pub stats: BTreeMap<String, u32>,
+}
+
+/// Built-in FastFlag presets: (label, text to load into the editor).
+pub fn fflag_presets() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("— pick a preset —", ""),
+        ("Unlock FPS (144)", "DFIntTaskSchedulerTargetFps = 144"),
+        ("Unlock FPS (240)", "DFIntTaskSchedulerTargetFps = 240"),
+        (
+            "Prefer Vulkan",
+            "FFlagDebugGraphicsPreferVulkan = True\r\nFFlagDebugGraphicsDisableDirect3D11 = True",
+        ),
+        ("Prefer Direct3D 11", "FFlagDebugGraphicsPreferD3D11 = True"),
+        ("Lower quality (faster)", "DFIntDebugFRMQualityLevelOverride = 1"),
+        ("Clear all flags", ""),
+    ]
 }
 
 /// Where the config lives: next to the exe if present, else the current dir.
@@ -64,6 +82,11 @@ pub fn load_config(path: &Path) -> Result<Config, String> {
                 let id = parse_place_id(value).unwrap_or_else(|| value.to_string());
                 cfg.games.push((key.to_string(), id));
             }
+            "stats" => {
+                if let Ok(n) = value.parse::<u32>() {
+                    cfg.stats.insert(key.to_string(), n);
+                }
+            }
             "" => {
                 if key.eq_ignore_ascii_case("roblox_path") {
                     cfg.roblox_path = Some(PathBuf::from(value));
@@ -89,6 +112,10 @@ pub fn save_config(path: &Path, cfg: &Config) -> Result<(), String> {
     s.push_str("\n[games]\n");
     for (name, id) in &cfg.games {
         s.push_str(&format!("{name} = {id}\n"));
+    }
+    s.push_str("\n[stats]\n");
+    for (id, n) in &cfg.stats {
+        s.push_str(&format!("{id} = {n}\n"));
     }
     s.push_str("\n[fflags]\n");
     for (k, v) in &cfg.fflags {
