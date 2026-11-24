@@ -1,19 +1,23 @@
 [package]
 name = "robert_lox"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
-description = "A tiny, zero-dependency launcher wrapper for the official Roblox client."
+description = "A tiny, lightweight launcher with a native UI for the official Roblox client."
 
 [[bin]]
 name = "robert_lox"
 path = "src/main.rs"
 
-# No dependencies: std-only, keeps the binary small and the build fast.
 [dependencies]
+# Native Windows controls only — no web/Electron runtime, keeps it small.
+native-windows-gui = "1.0.13"
+native-windows-derive = "1.0.5"
+# For ShellExecuteW (open roblox:// deep links), ShowWindow (minimize/restore
+# our own window), and a read-only process-list check (is Roblox still running).
+winapi = { version = "0.3", features = ["shellapi", "winuser", "tlhelp32", "handleapi"] }
 
 [profile.release]
 opt-level = "z"   # optimize for size
 lto = true
 codegen-units = 1
-panic = "abort"
 strip = true

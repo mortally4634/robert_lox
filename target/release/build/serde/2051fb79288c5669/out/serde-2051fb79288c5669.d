@@ -1,0 +1,14 @@
+C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/2051fb79288c5669\out\serde-2051fb79288c5669.d: C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/1320b802848c7049\out/private.rs
+
+C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/2051fb79288c5669\out\libserde-2051fb79288c5669.rlib: C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/1320b802848c7049\out/private.rs
+
+C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/2051fb79288c5669\out\libserde-2051fb79288c5669.rmeta: C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/1320b802848c7049\out/private.rs
+
+C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs:
+C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs:
+C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs:
+C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:
+C:\Users\kara\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs:
+C:\Users\kara\Documents\.code\robert_lox\target\release\build\serde/1320b802848c7049\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\Users\\kara\\Documents\\.code\\robert_lox\\target\\release\\build\\serde/1320b802848c7049\\out
