@@ -1,0 +1,19 @@
+[package]
+name = "robert_lox"
+version = "0.1.0"
+edition = "2021"
+description = "A tiny, zero-dependency launcher wrapper for the official Roblox client."
+
+[[bin]]
+name = "robert_lox"
+path = "src/main.rs"
+
+# No dependencies: std-only, keeps the binary small and the build fast.
+[dependencies]
+
+[profile.release]
+opt-level = "z"   # optimize for size
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
