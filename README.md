@@ -6,8 +6,9 @@ client, written in Rust.
 It does not reimplement, hook, or modify Roblox. It's a companion **around** the
 official client, with three tabs:
 
-- **Play** — your saved games (add by place id or a `roblox.com/games/…` link).
-  Select one and press **Play**, or double-click it; it launches via the official
+- **Play** — your saved games as an icon grid, each tile showing its official
+  Roblox thumbnail (add by place id or a `roblox.com/games/…` link).
+  Double-click a tile to launch it via the official
   `roblox://experiences/start?placeId=…` deep link. Tracks play counts and sorts your
   most-played to the top. *Paste link* grabs a place id straight from your clipboard.
 - **Search** — type a game name and search Roblox's **public** game API; results show
