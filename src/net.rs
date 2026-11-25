@@ -21,6 +21,12 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// HTTPS GET via WinHTTP (OS TLS). Returns the response body as a string.
 fn http_get(host: &str, path: &str) -> Result<String, String> {
+    let bytes = http_get_bytes(host, path)?;
+    String::from_utf8(bytes).map_err(|_| "non-UTF8 response".to_string())
+}
+
+/// HTTPS GET via WinHTTP (OS TLS). Returns the raw response bytes.
+fn http_get_bytes(host: &str, path: &str) -> Result<Vec<u8>, String> {
     use winapi::shared::minwindef::{DWORD, LPVOID};
     use winapi::um::winhttp::{
         WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
@@ -99,7 +105,7 @@ fn http_get(host: &str, path: &str) -> Result<String, String> {
             buf.truncate(read as usize);
             body.extend_from_slice(&buf);
         }
-        String::from_utf8(body).map_err(|_| "non-UTF8 response".to_string())
+        Ok(body)
     }
 }
 
@@ -223,9 +229,77 @@ fn game_details(ids: &[u64]) -> Result<HashMap<u64, Detail>, String> {
     Ok(resp.data.into_iter().map(|d| (d.id, d)).collect())
 }
 
+#[derive(serde::Deserialize)]
+struct UniverseResp {
+    #[serde(rename = "universeId")]
+    universe_id: u64,
+}
+#[derive(serde::Deserialize)]
+struct IconResp {
+    data: Vec<IconEntry>,
+}
+#[derive(serde::Deserialize)]
+struct IconEntry {
+    #[serde(rename = "imageUrl")]
+    image_url: Option<String>,
+}
+
+fn split_url(url: &str) -> Result<(String, String), String> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+        .ok_or_else(|| "unexpected url scheme".to_string())?;
+    match rest.find('/') {
+        Some(i) => Ok((rest[..i].to_string(), rest[i..].to_string())),
+        None => Ok((rest.to_string(), "/".to_string())),
+    }
+}
+
+/// Fetch a game's official icon as PNG bytes (place id -> universe -> icon url
+/// -> image bytes). Public, read-only thumbnails API.
+pub fn fetch_icon_png(place_id: &str) -> Result<Vec<u8>, String> {
+    let pid: u64 = place_id
+        .trim()
+        .parse()
+        .map_err(|_| "invalid place id".to_string())?;
+    let body = http_get(
+        "apis.roblox.com",
+        &format!("/universes/v1/places/{pid}/universe"),
+    )?;
+    let uni: UniverseResp =
+        serde_json::from_str(&body).map_err(|e| format!("universe parse failed: {e}"))?;
+
+    let ib = http_get(
+        "thumbnails.roblox.com",
+        &format!(
+            "/v1/games/icons?universeIds={}&size=150x150&format=Png&isCircular=false",
+            uni.universe_id
+        ),
+    )?;
+    let icons: IconResp =
+        serde_json::from_str(&ib).map_err(|e| format!("icon parse failed: {e}"))?;
+    let url = icons
+        .data
+        .into_iter()
+        .next()
+        .and_then(|e| e.image_url)
+        .ok_or_else(|| "no icon url".to_string())?;
+    let (host, path) = split_url(&url)?;
+    http_get_bytes(&host, &path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_icon() {
+        // Run with `cargo test -- --nocapture live_icon`.
+        let bytes = fetch_icon_png("2753915549").expect("icon fetch failed");
+        eprintln!("icon bytes: {}", bytes.len());
+        assert!(bytes.len() > 100, "icon too small");
+        assert_eq!(&bytes[1..4], b"PNG", "not a PNG");
+    }
 
     #[test]
     fn live_search() {

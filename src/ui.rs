@@ -3,7 +3,7 @@
 //! Tweaks (FastFlags + presets). No web runtime; real Win32 controls.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -25,8 +25,13 @@ pub struct App {
     results: RefCell<Vec<net::GameInfo>>,
     monitor_active: Arc<AtomicBool>,
     search_slot: SearchSlot,
+    icons: RefCell<HashMap<String, Vec<u8>>>,
+    image_list: RefCell<Option<nwg::ImageList>>,
+    icon_slot: Arc<Mutex<Option<Vec<(String, Vec<u8>)>>>>,
+    icon_loading: Arc<AtomicBool>,
+    icon_tried: RefCell<HashSet<String>>,
 
-    #[nwg_control(size: (520, 600), position: (380, 150), title: "robert_lox", flags: "WINDOW|VISIBLE")]
+    #[nwg_control(size: (560, 640), position: (380, 140), title: "robert_lox", flags: "WINDOW|VISIBLE")]
     #[nwg_events( OnWindowClose: [nwg::stop_thread_dispatch()] )]
     window: nwg::Window,
 
@@ -51,6 +56,9 @@ pub struct App {
     #[nwg_control]
     #[nwg_events( OnNotice: [App::on_search_done] )]
     search_notice: nwg::Notice,
+    #[nwg_control]
+    #[nwg_events( OnNotice: [App::on_icons_loaded] )]
+    icons_notice: nwg::Notice,
 
     // ---- Play tab ----
     #[nwg_layout(parent: tab_play, spacing: 3, margin: [8, 8, 8, 8])]
@@ -60,14 +68,14 @@ pub struct App {
     #[nwg_layout_item(layout: play_layout, row: 0, col: 0, col_span: 5)]
     client_label: nwg::Label,
 
-    #[nwg_control(parent: tab_play, text: "Your games — select one and press Play (or double-click):")]
+    #[nwg_control(parent: tab_play, text: "Your games — double-click a tile to play:")]
     #[nwg_layout_item(layout: play_layout, row: 1, col: 0, col_span: 5)]
     games_label: nwg::Label,
 
-    #[nwg_control(parent: tab_play)]
+    #[nwg_control(parent: tab_play, list_style: nwg::ListViewStyle::Icon, flags: "VISIBLE|TAB_STOP")]
     #[nwg_layout_item(layout: play_layout, row: 2, col: 0, col_span: 5, row_span: 4)]
-    #[nwg_events( OnListBoxDoubleClick: [App::on_play] )]
-    games_list: nwg::ListBox<String>,
+    #[nwg_events( OnListViewItemActivated: [App::on_play] )]
+    games_view: nwg::ListView,
 
     #[nwg_control(parent: tab_play, flags: "VISIBLE|TAB_STOP", text: "")]
     #[nwg_layout_item(layout: play_layout, row: 6, col: 0, col_span: 2)]
@@ -238,13 +246,76 @@ impl App {
                 pb.cmp(&pa).then_with(|| a.0.cmp(&b.0))
             });
         }
-        let labels: Vec<String> = self
-            .games
-            .borrow()
-            .iter()
-            .map(|(name, id)| self.game_label(name, id))
-            .collect();
-        self.games_list.set_collection(labels);
+
+        let mut il = nwg::ImageList::default();
+        let _ = nwg::ImageList::builder().size((96, 96)).build(&mut il);
+        let mut img_for: HashMap<String, i32> = HashMap::new();
+        {
+            let icons = self.icons.borrow();
+            for (_, id) in self.games.borrow().iter() {
+                if img_for.contains_key(id) {
+                    continue;
+                }
+                if let Some(bmp) = icons.get(id).and_then(|b| decode_bitmap(b)) {
+                    img_for.insert(id.clone(), il.add_bitmap(&bmp));
+                }
+            }
+        }
+        self.games_view
+            .set_image_list(Some(&il), nwg::ListViewImageListType::Normal);
+        *self.image_list.borrow_mut() = Some(il);
+
+        self.games_view.clear();
+        for (i, (name, id)) in self.games.borrow().iter().enumerate() {
+            self.games_view.insert_item(nwg::InsertListViewItem {
+                index: Some(i as i32),
+                column_index: 0,
+                text: Some(self.game_label(name, id)),
+                image: img_for.get(id).copied(),
+            });
+        }
+        self.maybe_load_icons();
+    }
+
+    /// Fetch thumbnails for games we don't have yet, in the background. Each id
+    /// is tried once so a missing/failed icon never retries in a loop.
+    fn maybe_load_icons(&self) {
+        let missing: Vec<String> = {
+            let icons = self.icons.borrow();
+            let mut tried = self.icon_tried.borrow_mut();
+            self.games
+                .borrow()
+                .iter()
+                .map(|(_, id)| id.clone())
+                .filter(|id| !icons.contains_key(id) && tried.insert(id.clone()))
+                .collect()
+        };
+        if missing.is_empty() || self.icon_loading.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let slot = self.icon_slot.clone();
+        let sender = self.icons_notice.sender();
+        std::thread::spawn(move || {
+            let out: Vec<(String, Vec<u8>)> = missing
+                .into_iter()
+                .filter_map(|id| net::fetch_icon_png(&id).ok().map(|b| (id, b)))
+                .collect();
+            if let Ok(mut g) = slot.lock() {
+                *g = Some(out);
+            }
+            sender.notice();
+        });
+    }
+
+    fn on_icons_loaded(&self) {
+        if let Some(list) = self.icon_slot.lock().ok().and_then(|mut g| g.take()) {
+            let mut icons = self.icons.borrow_mut();
+            for (id, bytes) in list {
+                icons.insert(id, bytes);
+            }
+        }
+        self.icon_loading.store(false, Ordering::SeqCst);
+        self.refresh_games_list();
     }
 
     fn current_config(&self) -> Config {
@@ -279,7 +350,6 @@ impl App {
         })
     }
 
-    /// Apply FastFlags if the toggle is on. Returns false on a flag parse error.
     fn apply_selected_fflags(&self) -> bool {
         if self.apply_check.check_state() != nwg::CheckBoxState::Checked {
             return true;
@@ -309,8 +379,6 @@ impl App {
         self.save();
     }
 
-    /// Launch a place via the official deep link, then minimize to the tray of
-    /// one's attention while the game runs.
     fn play_place(&self, name: &str, place_id: &str) {
         if !self.apply_selected_fflags() {
             return;
@@ -355,7 +423,7 @@ impl App {
     }
 
     fn on_remove(&self) {
-        match self.games_list.selection() {
+        match self.games_view.selected_item() {
             Some(ix) if ix < self.games.borrow().len() => {
                 self.games.borrow_mut().remove(ix);
                 self.refresh_games_list();
@@ -380,7 +448,7 @@ impl App {
     }
 
     fn on_play(&self) {
-        match self.games_list.selection() {
+        match self.games_view.selected_item() {
             Some(ix) => {
                 let (name, id) = {
                     let g = self.games.borrow();
@@ -497,7 +565,7 @@ impl App {
             let presets = core::fflag_presets();
             if let Some((name, value)) = presets.get(ix) {
                 if name.starts_with('—') {
-                    return; // placeholder
+                    return;
                 }
                 self.fflags_box.set_text(value);
                 self.status_label.set_text(&format!("Loaded preset: {name}"));
@@ -553,6 +621,15 @@ impl App {
         self.show_window(winapi::um::winuser::SW_RESTORE);
         self.status_label.set_text("Welcome back.");
     }
+}
+
+fn decode_bitmap(bytes: &[u8]) -> Option<nwg::Bitmap> {
+    let mut bmp = nwg::Bitmap::default();
+    nwg::Bitmap::builder()
+        .source_bin(Some(bytes))
+        .build(&mut bmp)
+        .ok()?;
+    Some(bmp)
 }
 
 fn fmt_num(n: u64) -> String {

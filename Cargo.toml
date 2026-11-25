@@ -1,6 +1,6 @@
 [package]
 name = "robert_lox"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "A tiny, lightweight companion UI for the official Roblox client: your games, search, and FastFlags."
 
@@ -10,7 +10,8 @@ path = "src/main.rs"
 
 [dependencies]
 # Native Windows controls only — no web/Electron runtime, keeps it small.
-native-windows-gui = "1.0.13"
+# image-decoder/list-view/image-list power the Prism-style icon grid.
+native-windows-gui = { version = "1.0.13", features = ["image-decoder", "list-view", "image-list"] }
 native-windows-derive = "1.0.5"
 # Win32 via the OS: ShellExecuteW (roblox:// deep links), ShowWindow (minimize/
 # restore our window), a read-only process check (is Roblox running), and WinHTTP
